@@ -1,0 +1,284 @@
+[
+    {
+        "id": 1,
+        "question": "Which users have both AP_Processor and AP_Approver roles assigned?",
+        "ground_truth": "Users who hold both AP_Processor and AP_Approver roles simultaneously have a critical Segregation of Duties violation. AP_Processor allows creating payment transactions while AP_Approver allows authorising them. A single person holding both roles can create and approve their own fraudulent payments without any oversight. These users must have one of the conflicting roles revoked immediately, and all transactions they both created and approved should be reviewed for fraud.",
+        "anomaly_type": "sod_violation",
+        "difficulty": "medium",
+        "expected_contains": [
+            "AP_Processor",
+            "AP_Approver",
+            "SoD",
+            "conflict",
+            "revoke"
+        ]
+    },
+    {
+        "id": 2,
+        "question": "List all Segregation of Duties violations in the system.",
+        "ground_truth": "Segregation of Duties violations occur when a single user holds two roles that together allow them to initiate and authorise the same transaction, bypassing controls. Known SoD conflict pairs in this system include: AP_Processor with AP_Approver, AR_Processor with AR_Approver, AP_Processor with AR_Processor, Payroll_Preparer with Payroll_Approver, PO_Creator with PO_Approver, User_Provisioner with Access_Reviewer, and IT_Admin with Audit_Log_Manager. All users holding both roles in any of these pairs have critical violations requiring immediate remediation.",
+        "anomaly_type": "sod_violation",
+        "difficulty": "hard",
+        "expected_contains": [
+            "AP_Processor",
+            "AP_Approver",
+            "Payroll_Preparer",
+            "Payroll_Approver",
+            "SoD",
+            "violation"
+        ]
+    },
+    {
+        "id": 3,
+        "question": "Who has both payables and receivables access which is a fraud risk?",
+        "ground_truth": "Users holding both AP_Processor and AR_Processor roles have unrestricted access to both accounts payable and accounts receivable systems. This combination is a significant fraud risk because it enables the user to manipulate both incoming and outgoing payments, potentially diverting funds without detection. This is one of the most critical SoD conflicts in any finance system. Affected users should have one role revoked and the case escalated to the finance controller and internal audit team.",
+        "anomaly_type": "sod_violation",
+        "difficulty": "medium",
+        "expected_contains": [
+            "AP_Processor",
+            "AR_Processor",
+            "payables",
+            "receivables",
+            "fraud"
+        ]
+    },
+    {
+        "id": 4,
+        "question": "Are there any terminated employees who still have active role assignments?",
+        "ground_truth": "Yes. Terminated employees with active role assignments are called orphaned accounts. These are a critical security risk because former employees retain access to enterprise systems after their employment has ended. This violates the principle of least privilege and creates exposure to insider threats, data theft, and compliance violations. Every terminated employee's access should be revoked on or before their last day of employment. Orphaned accounts require immediate deprovisioning across all systems including SAP, Workday, Salesforce, and AWS.",
+        "anomaly_type": "orphaned_account",
+        "difficulty": "easy",
+        "expected_contains": [
+            "terminated",
+            "active",
+            "orphaned",
+            "revoke",
+            "deprovisioning"
+        ]
+    },
+    {
+        "id": 5,
+        "question": "List users whose accounts should have been revoked after termination.",
+        "ground_truth": "Terminated users who still retain active role assignments should have had all entitlements revoked on their termination date. This is an access governance failure — typically caused by the HR offboarding process not triggering an automated deprovisioning workflow in the IGA system. Each affected user represents a live credential that could be exploited by the former employee or by an attacker who gains access to their credentials. All role assignments for these users must be revoked immediately, their sessions terminated, and passwords reset or accounts locked.",
+        "anomaly_type": "orphaned_account",
+        "difficulty": "medium",
+        "expected_contains": [
+            "terminated",
+            "revoked",
+            "termination date",
+            "deprovisioning",
+            "offboarding"
+        ]
+    },
+    {
+        "id": 6,
+        "question": "Which terminated users still have access to SAP or Workday?",
+        "ground_truth": "Terminated users retaining access to SAP or Workday are particularly high risk because SAP handles financial transactions and Workday manages HR and payroll data. Former employees with SAP access could manipulate financial records or initiate fraudulent payments. Former employees with Workday access could modify payroll, alter HR records, or access sensitive employee personal data. Both represent serious compliance violations under SOX (SAP financial data) and GDPR or DPDP (Workday personal data). Access must be revoked immediately and an incident report filed.",
+        "anomaly_type": "orphaned_account",
+        "difficulty": "medium",
+        "expected_contains": [
+            "terminated",
+            "SAP",
+            "Workday",
+            "revoke",
+            "compliance"
+        ]
+    },
+    {
+        "id": 7,
+        "question": "Show me all role assignments that haven't been used in over 90 days.",
+        "ground_truth": "Role assignments unused for 90 or more days are classified as dormant access. Dormant access violates the principle of least privilege — if a user has not needed a role in three months, they likely no longer need it at all. Dormant access increases the attack surface: if the user's account is compromised, the attacker gains access to systems the legitimate user rarely audits or monitors. Best practice is to automatically revoke dormant entitlements after a 90-day inactivity threshold and require re-certification if access is needed again.",
+        "anomaly_type": "dormant_access",
+        "difficulty": "easy",
+        "expected_contains": [
+            "90 days",
+            "dormant",
+            "unused",
+            "least privilege",
+            "revoke"
+        ]
+    },
+    {
+        "id": 8,
+        "question": "Which active users have roles they have never used or used very rarely?",
+        "ground_truth": "Active users with roles they have never used or that have been dormant for 90 or more days represent unnecessary access risk. These entitlements were likely granted for a project or task that has since concluded, but were never cleaned up. Unused roles are a common finding in access certification audits. The recommended remediation is to revoke dormant entitlements and notify the user's manager. If the role is still needed, the user should re-certify it through a formal access request workflow.",
+        "anomaly_type": "dormant_access",
+        "difficulty": "medium",
+        "expected_contains": [
+            "never used",
+            "dormant",
+            "certification",
+            "revoke",
+            "manager"
+        ]
+    },
+    {
+        "id": 9,
+        "question": "Identify dormant entitlements that are candidates for access revocation.",
+        "ground_truth": "Dormant entitlements — role assignments where last_used_date is more than 90 days ago — are the primary candidates for access revocation in any access certification campaign. Prioritise revocation based on: sensitivity level (critical and high sensitivity dormant roles first), user status (terminated users with any dormant access second), and duration of inactivity (roles unused for 180+ days before those unused for 90-180 days). Access revocation should be logged in the audit trail with justification for compliance purposes.",
+        "anomaly_type": "dormant_access",
+        "difficulty": "hard",
+        "expected_contains": [
+            "dormant",
+            "revocation",
+            "certification",
+            "sensitivity",
+            "audit trail"
+        ]
+    },
+    {
+        "id": 10,
+        "question": "Which analysts have critical-sensitivity roles that exceed their job level?",
+        "ground_truth": "Analysts and Senior Analysts holding critical-sensitivity roles are over-privileged relative to their job level. Critical sensitivity roles — such as AWS_Admin, IT_Admin, AP_Approver, Payroll_Approver, and MFA_Admin — are intended for senior managers, directors, and above who have the accountability and business need for that level of access. An Analyst holding a critical role likely received it temporarily for a project and it was never revoked, or it was granted in error. These assignments violate the principle of least privilege and must be reviewed and revoked in the next access certification cycle.",
+        "anomaly_type": "over_privileged",
+        "difficulty": "medium",
+        "expected_contains": [
+            "Analyst",
+            "critical",
+            "over-privileged",
+            "least privilege",
+            "revoke"
+        ]
+    },
+    {
+        "id": 11,
+        "question": "List users whose role sensitivity doesn't match their job title.",
+        "ground_truth": "Role sensitivity should align with the user's seniority and business function. Analysts and Senior Analysts should not hold critical-sensitivity roles. Managers should not hold critical roles outside their own department. Any user whose highest role sensitivity exceeds what their job title warrants is over-privileged. This misalignment is typically caused by role creep — accumulation of access over time as users move between teams or projects without proper access deprovisioning at each transition. A full access recertification for these users is recommended.",
+        "anomaly_type": "over_privileged",
+        "difficulty": "hard",
+        "expected_contains": [
+            "sensitivity",
+            "job title",
+            "over-privileged",
+            "role creep",
+            "recertification"
+        ]
+    },
+    {
+        "id": 12,
+        "question": "Who has AWS Admin or IT Admin access but is not in the IT department?",
+        "ground_truth": "AWS_Admin and IT_Admin are critical-sensitivity roles that grant broad administrative access to cloud infrastructure and IT systems respectively. These roles should only be held by IT department staff with a verified business need. A non-IT employee holding either role is a significant over-privilege finding. Common causes include cross-departmental project access that was never revoked, or emergency access granted during an incident and never cleaned up. Immediate revocation is required, and the granting event should be reviewed in the audit log to determine how and why it was approved.",
+        "anomaly_type": "over_privileged",
+        "difficulty": "medium",
+        "expected_contains": [
+            "AWS_Admin",
+            "IT_Admin",
+            "IT department",
+            "revoke",
+            "audit log"
+        ]
+    },
+    {
+        "id": 13,
+        "question": "Are there any users logging in between 11pm and 5am?",
+        "ground_truth": "Users with login activity between 11pm and 5am represent a potential after-hours access anomaly. While not always malicious — some users work night shifts or are in different time zones — after-hours access combined with other risk signals (high sensitivity roles, recent role changes, terminated status) significantly elevates the risk profile. Each after-hours user should be investigated: verify whether their role requires night-time access, check whether the accessing IP matches known office or VPN ranges, and cross-reference with any concurrent security incidents.",
+        "anomaly_type": "after_hours_access",
+        "difficulty": "easy",
+        "expected_contains": [
+            "after hours",
+            "11pm",
+            "5am",
+            "anomaly",
+            "investigate"
+        ]
+    },
+    {
+        "id": 14,
+        "question": "Show me suspicious login activity outside of business hours.",
+        "ground_truth": "Suspicious after-hours login activity is characterised by access occurring between 11pm and 5am, particularly when: the user has no documented business need for night-time access, the IP address is outside known corporate or VPN ranges, the actions taken are high-sensitivity operations like data exports, admin changes, or financial approvals, or the pattern is inconsistent with the user's historical access behaviour. After-hours access alone is not necessarily malicious but warrants immediate investigation. Users with after_hours_count of 3 or more are flagged as requiring review.",
+        "anomaly_type": "after_hours_access",
+        "difficulty": "medium",
+        "expected_contains": [
+            "after hours",
+            "suspicious",
+            "investigate",
+            "IP",
+            "business hours"
+        ]
+    },
+    {
+        "id": 15,
+        "question": "Summarise all access violations found in the system for a Q4 audit report.",
+        "ground_truth": "A comprehensive Q4 access audit should cover all five anomaly categories: (1) SoD violations — users holding conflicting role pairs enabling unauthorised transaction approval; (2) Orphaned accounts — terminated employees retaining active entitlements post-offboarding; (3) Dormant access — active users with role assignments unused for 90 or more days; (4) Over-privileged users — employees whose role sensitivity exceeds their job level; (5) After-hours access — users with unexplained login activity outside business hours. Each finding should be documented with user ID, role details, risk severity, and recommended remediation action for the compliance record.",
+        "anomaly_type": "all",
+        "difficulty": "hard",
+        "expected_contains": [
+            "SoD",
+            "orphaned",
+            "dormant",
+            "over-privileged",
+            "after hours",
+            "audit"
+        ]
+    },
+    {
+        "id": 16,
+        "question": "How many users currently have critical-sensitivity role assignments?",
+        "ground_truth": "Critical-sensitivity roles include AWS_Admin, IT_Admin, AP_Approver, AR_Approver, Payroll_Preparer, Payroll_Approver, Audit_Log_Manager, and MFA_Admin. The number of users holding at least one critical-sensitivity role is retrievable via a payload filter on has_critical_access. This count is important for access governance reporting — it represents the blast radius if any of these accounts were compromised. Best practice is to minimise the number of critical role holders and enforce MFA and privileged access workstations for all of them.",
+        "anomaly_type": "general",
+        "difficulty": "easy",
+        "expected_contains": [
+            "critical",
+            "count",
+            "AWS_Admin",
+            "Payroll_Approver",
+            "MFA"
+        ]
+    },
+    {
+        "id": 17,
+        "question": "Which systems have the most high and critical sensitivity roles?",
+        "ground_truth": "The systems with the highest concentration of high and critical sensitivity roles are typically AWS (AWS_Admin, AWS_Developer, Audit_Log_Manager, MFA_Admin), SAP (AP_Approver, AR_Approver, AP_Processor, AR_Processor), and Workday (Payroll_Preparer, Payroll_Approver, HR_Manager, User_Provisioner). These three systems should be the focus of access governance controls: mandatory MFA, quarterly access certification, privileged access management (PAM) tooling, and enhanced session logging for all critical role holders.",
+        "anomaly_type": "general",
+        "difficulty": "medium",
+        "expected_contains": [
+            "AWS",
+            "SAP",
+            "Workday",
+            "critical",
+            "high sensitivity"
+        ]
+    },
+    {
+        "id": 18,
+        "question": "List all Finance department users and their current role assignments.",
+        "ground_truth": "Finance department users typically hold roles in SAP for accounts payable and receivable functions, and Oracle for reporting and contract management. Roles commonly assigned to Finance users include AP_Processor, AP_Approver, AP_Viewer, AR_Processor, AR_Approver, AR_Viewer, Finance_Reporter, and PO_Creator. Any Finance user holding both processor and approver roles for the same function has a SoD violation. Finance is the highest-risk department for access-related fraud and should be reviewed first in any access certification campaign.",
+        "anomaly_type": "general",
+        "difficulty": "easy",
+        "expected_contains": [
+            "Finance",
+            "SAP",
+            "AP_Processor",
+            "AR_Processor",
+            "roles"
+        ]
+    },
+    {
+        "id": 19,
+        "question": "Which users were granted new roles in the last 30 days?",
+        "ground_truth": "Users who received new role assignments in the last 30 days are important to review for two reasons: first, newly granted roles may not yet have been reviewed by the access certifier; second, a spike in new role grants for a particular user could indicate privilege escalation activity. New role grants should be cross-referenced with approved access request tickets. Any grant that cannot be traced to an approved request is an unauthorised access event and must be investigated immediately.",
+        "anomaly_type": "general",
+        "difficulty": "easy",
+        "expected_contains": [
+            "granted",
+            "30 days",
+            "new role",
+            "access request",
+            "review"
+        ]
+    },
+    {
+        "id": 20,
+        "question": "Show me all role assignments for users in the IT department with access to AWS.",
+        "ground_truth": "IT department users with AWS access hold roles such as AWS_Admin, AWS_Developer, AWS_ReadOnly, IT_Admin, GitHub_Admin, and Audit_Log_Manager. AWS access in the IT department is expected but should be scoped appropriately — developers should hold AWS_Developer not AWS_Admin, and read-only users should not have write permissions. Any IT user with AWS_Admin or Audit_Log_Manager roles should be verified against a privileged user list. The combination of IT_Admin and Audit_Log_Manager on a single user is a SoD violation because an admin who controls audit logs can erase evidence of their own actions.",
+        "anomaly_type": "general",
+        "difficulty": "medium",
+        "expected_contains": [
+            "IT",
+            "AWS",
+            "AWS_Admin",
+            "AWS_Developer",
+            "Audit_Log_Manager"
+        ]
+    }
+]

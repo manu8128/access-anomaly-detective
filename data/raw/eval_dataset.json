@@ -1,0 +1,186 @@
+[
+  {
+    "question": "Which users have both AP_Processor and AP_Approver roles assigned?",
+    "expected_contains": [
+      "Janya Khanna",
+      "Vritti Chauhan"
+    ],
+    "anomaly_type": "sod_violation",
+    "difficulty": "medium"
+  },
+  {
+    "question": "List all Segregation of Duties violations in the system.",
+    "expected_contains": [
+      "AP_Processor",
+      "AP_Approver",
+      "Payroll"
+    ],
+    "anomaly_type": "sod_violation",
+    "difficulty": "hard"
+  },
+  {
+    "question": "Who has both payables and receivables access which is a fraud risk?",
+    "expected_contains": [
+      "AP_Processor",
+      "AR_Processor"
+    ],
+    "anomaly_type": "sod_violation",
+    "difficulty": "medium"
+  },
+  {
+    "question": "Are there any terminated employees who still have active role assignments?",
+    "expected_contains": [
+      "terminated",
+      "active"
+    ],
+    "anomaly_type": "orphaned_account",
+    "difficulty": "easy"
+  },
+  {
+    "question": "List users whose accounts should have been revoked after termination.",
+    "expected_contains": [
+      "Gabriel Shan",
+      "Sanya Basak"
+    ],
+    "anomaly_type": "orphaned_account",
+    "difficulty": "medium"
+  },
+  {
+    "question": "Which terminated users still have access to SAP or Workday?",
+    "expected_contains": [
+      "terminated"
+    ],
+    "anomaly_type": "orphaned_account",
+    "difficulty": "medium"
+  },
+  {
+    "question": "Show me all role assignments that haven't been used in over 90 days.",
+    "expected_contains": [
+      "90 days",
+      "last used"
+    ],
+    "anomaly_type": "dormant_access",
+    "difficulty": "easy"
+  },
+  {
+    "question": "Which active users have roles they have never used or used very rarely?",
+    "expected_contains": [
+      "Vedant Upadhyay",
+      "Qarin Bhargava"
+    ],
+    "anomaly_type": "dormant_access",
+    "difficulty": "medium"
+  },
+  {
+    "question": "Identify dormant entitlements that are candidates for access revocation.",
+    "expected_contains": [
+      "dormant",
+      "revocation",
+      "unused"
+    ],
+    "anomaly_type": "dormant_access",
+    "difficulty": "hard"
+  },
+  {
+    "question": "Which analysts have critical-sensitivity roles that exceed their job level?",
+    "expected_contains": [
+      "Analyst",
+      "critical"
+    ],
+    "anomaly_type": "over_privileged",
+    "difficulty": "medium"
+  },
+  {
+    "question": "List users whose role sensitivity doesn't match their job title.",
+    "expected_contains": [
+      "Gautami Agarwal",
+      "Triya Seth"
+    ],
+    "anomaly_type": "over_privileged",
+    "difficulty": "hard"
+  },
+  {
+    "question": "Who has AWS Admin or IT Admin access but is not in the IT department?",
+    "expected_contains": [
+      "AWS_Admin",
+      "IT_Admin"
+    ],
+    "anomaly_type": "over_privileged",
+    "difficulty": "medium"
+  },
+  {
+    "question": "Are there any users logging in between 11pm and 5am?",
+    "expected_contains": [
+      "after hours",
+      "11pm",
+      "23:00"
+    ],
+    "anomaly_type": "after_hours_access",
+    "difficulty": "easy"
+  },
+  {
+    "question": "Show me suspicious login activity outside of business hours.",
+    "expected_contains": [
+      "Mohini Sagar",
+      "Yatin Borah"
+    ],
+    "anomaly_type": "after_hours_access",
+    "difficulty": "medium"
+  },
+  {
+    "question": "Summarise all access violations found in the system for a Q4 audit report.",
+    "expected_contains": [
+      "SoD",
+      "orphaned",
+      "dormant",
+      "over-privileged"
+    ],
+    "anomaly_type": "all",
+    "difficulty": "hard"
+  },
+  {
+    "question": "How many users currently have critical-sensitivity role assignments?",
+    "expected_contains": [
+      "critical"
+    ],
+    "anomaly_type": "general",
+    "difficulty": "easy"
+  },
+  {
+    "question": "Which systems have the most high and critical sensitivity roles?",
+    "expected_contains": [
+      "SAP",
+      "AWS",
+      "Workday"
+    ],
+    "anomaly_type": "general",
+    "difficulty": "medium"
+  },
+  {
+    "question": "List all Finance department users and their current role assignments.",
+    "expected_contains": [
+      "Finance",
+      "AP",
+      "AR"
+    ],
+    "anomaly_type": "general",
+    "difficulty": "easy"
+  },
+  {
+    "question": "Which users were granted new roles in the last 30 days?",
+    "expected_contains": [
+      "granted_date"
+    ],
+    "anomaly_type": "general",
+    "difficulty": "easy"
+  },
+  {
+    "question": "Show me all role assignments for users in the IT department with access to AWS.",
+    "expected_contains": [
+      "IT",
+      "AWS"
+    ],
+    "anomaly_type": "general",
+    "difficulty": "medium"
+  }
+]

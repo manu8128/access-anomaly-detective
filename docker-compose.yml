@@ -1,0 +1,146 @@
+services:
+
+  # ── Qdrant vector store ─────────────────────────────────────────────────────
+  # Built from a custom Dockerfile that adds curl to the official image
+  # so Docker healthchecks work correctly.
+  qdrant:
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.qdrant
+    container_name: aad_qdrant
+    ports:
+      - "6333:6333" # REST API — http://localhost:6333/dashboard
+      - "6334:6334" # gRPC (used internally by qdrant-client)
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    environment:
+      - QDRANT__LOG_LEVEL=WARN
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:6333/healthz" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - aad_network
+
+  # ── Ingestion init container ─────────────────────────────────────────────────
+  # Runs generate_data → normaliser → indexer once on first startup.
+  # Exits after completion — not a long-running service.
+  # To force a full re-index: docker compose run --rm ingest
+  ingest:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aad_ingest
+    command: >
+      sh -c "
+        echo '=== Running ingestion pipeline ===' &&
+        python data/generate_data.py &&
+        python ingestion/normaliser.py &&
+        python ingestion/indexer.py &&
+        echo '=== Ingestion complete ==='
+      "
+    volumes:
+      - ./data:/app/data
+      - ./ingestion:/app/ingestion
+      - ./retrieval:/app/retrieval
+      - ./reasoning:/app/reasoning
+    env_file:
+      - .env
+    environment:
+      - QDRANT_URL=${QDRANT_URL}
+      - LLM_PROVIDER=${LLM_PROVIDER:-ollama}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2}
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    networks:
+      - aad_network
+    restart: "no"
+
+  # ── FastAPI backend ───────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aad_api
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --log-level info
+    ports:
+      - "8000:8000" # API — http://localhost:8000/docs
+    volumes:
+      - ./api:/app/api
+      - ./reasoning:/app/reasoning
+      - ./retrieval:/app/retrieval
+      - ./data:/app/data
+    env_file:
+      - .env
+    environment:
+      - QDRANT_URL=http://qdrant:6333
+      - LLM_PROVIDER=${LLM_PROVIDER:-ollama}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY:-}
+      - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT:-access-anomaly-detective}
+      - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2:-false}
+      - VERBOSE=${VERBOSE:-false}
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - aad_network
+
+  # ── Streamlit UI ──────────────────────────────────────────────────────────
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aad_ui
+    command: >
+      streamlit run ui/app.py --server.port 8501 --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false
+    ports:
+      - "8501:8501" # UI — http://localhost:8501
+    volumes:
+      - ./ui:/app/ui
+      - ./reasoning:/app/reasoning
+      - ./retrieval:/app/retrieval
+      - ./evaluation:/app/evaluation
+      - ./data:/app/data
+    env_file:
+      - .env
+    environment:
+      - QDRANT_URL=http://qdrant:6333
+      - LLM_PROVIDER=${LLM_PROVIDER:-ollama}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2}
+      - OLLAMA_HOST=${OLLAMA_HOST:-http://host.docker.internal:11434}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY:-}
+      - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2:-false}
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - aad_network
+
+# ── volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  qdrant_storage:
+    driver: local
+
+# ── network ───────────────────────────────────────────────────────────────────
+networks:
+  aad_network:
+    driver: bridge
