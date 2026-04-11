@@ -90,6 +90,30 @@ def check_dependencies():
             f"Install: pip install {' '.join(missing)}"
         )
 
+    import urllib.request
+    import urllib.error
+    
+    qdrant_url = os.getenv("QDRANT_URL", "http://localhost:6333")
+    try:
+        urllib.request.urlopen(qdrant_url, timeout=2)
+    except urllib.error.URLError as e:
+        sys.exit(
+            f"ERROR: Cannot reach Qdrant at {qdrant_url}\n"
+            f"Make sure it is running (e.g., docker run -p 6333:6333 ...)\n"
+            f"Details: {e}"
+        )
+
+    if LLM_PROVIDER == "ollama":
+        ollama_url = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+        try:
+            urllib.request.urlopen(ollama_url, timeout=2)
+        except urllib.error.URLError as e:
+            sys.exit(
+                f"ERROR: Cannot reach Ollama at {ollama_url}\n"
+                f"Make sure it is running (e.g., ollama serve)\n"
+                f"Details: {e}"
+            )
+
 # ── build ground truth answers ────────────────────────────────────────────────
 
 def build_ground_truth_answer(
