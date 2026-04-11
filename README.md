@@ -46,6 +46,7 @@ System:  Three Finance department analysts hold critical-sensitivity roles that
 ---
 
 ## Architecture
+![Architecture](docs/architecture_clean.png)
 
 ```
 Raw CSVs (users, roles, assignments, logs)
