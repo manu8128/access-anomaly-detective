@@ -1,5 +1,7 @@
 # Access Anomaly Detective
 
+![Demo](docs/demo.gif)
+
 An AI-powered Identity and Access Management (IAM) audit assistant that lets security analysts query enterprise access records in natural language and automatically surfaces SoD violations, orphaned accounts, dormant access, over-privileged users, and after-hours activity.
 
 Built to demonstrate production-grade RAG engineering on a real enterprise security problem — not a toy chatbot.
